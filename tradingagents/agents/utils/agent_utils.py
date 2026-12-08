@@ -28,6 +28,7 @@ from tradingagents.agents.utils.news_data_tools import (
     get_global_news,
     get_fear_greed_index,
     get_social_sentiment,
+    get_social_buzz,
 )
 from tradingagents.agents.utils.forward_data_tools import (
     get_analyst_estimates,

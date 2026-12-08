@@ -252,6 +252,89 @@ def test_social_sentiment_skips_in_strict_mode(monkeypatch):
 
 
 @pytest.mark.unit
+def test_social_buzz_skips_in_strict_mode(monkeypatch):
+    from tradingagents.dataflows import monid_social
+
+    monkeypatch.setattr(monid_social, "is_strict_temporal", lambda: True)
+    out = monid_social.get_social_buzz_monid("AAPL", "2008-09-15")
+    assert "unavailable in strict historical mode" in out
+
+
+@pytest.mark.unit
+def test_social_buzz_requires_api_key(monkeypatch):
+    from tradingagents.dataflows import monid_social
+    from tradingagents.dataflows.config import DataVendorSkipped
+
+    monkeypatch.setattr(monid_social, "is_strict_temporal", lambda: False)
+    monkeypatch.delenv("MONID_API_KEY", raising=False)
+    monkeypatch.delenv("MONID", raising=False)
+    with pytest.raises(DataVendorSkipped):
+        monid_social.get_social_buzz_monid("AAPL", "2026-01-02")
+
+
+@pytest.mark.unit
+def test_social_buzz_formats_and_tolerates_partial_failure(monkeypatch):
+    from tradingagents.dataflows import monid_social
+
+    monkeypatch.setattr(monid_social, "is_strict_temporal", lambda: False)
+    monkeypatch.setenv("MONID_API_KEY", "monid_live_test")
+    monkeypatch.setattr(monid_social, "cache_get_json", lambda *a, **k: None)
+    cached = []
+    monkeypatch.setattr(monid_social, "cache_set_json", lambda *a, **k: cached.append(a))
+
+    calls = []
+
+    def fake_run(key, endpoint, body):
+        calls.append((endpoint, body))
+        if endpoint == "/free/reddit/search":
+            assert body["query"] == "NVDA stock"
+            return {"posts": [{"subreddit": "NvidiaStock", "title": "NVDA buy?", "likes": 10,
+                               "comments": 5, "postedAt": "2026-12-07T17:44:52Z",
+                               "url": "https://www.reddit.com/r/NvidiaStock/comments/abc/x/"}]}
+        if endpoint == "/free/reddit/comments":
+            return {"comments": [{"text": "Bottom is $50", "likes": 5},
+                                 {"text": "Buying the dip", "likes": 9}]}
+        if endpoint == "/free/youtube/search":
+            return {"videos": [{"id": "vid12345678", "title": "NVDA slide", "views": 1500,
+                                "channel": {"name": "NBC"}, "comments": None}]}
+        if endpoint == "/free/youtube/comments":
+            return {}  # 404 -> no comments
+        if endpoint == "/free/x/search":
+            assert body["query"] == "$NVDA"  # cashtag, not "NVDA stock"
+            return {"posts": [{"id": "1", "author": {"handle": "kobe"}, "text": "NVDA -8%",
+                               "likes": 50, "reposts": 5, "comments": 2, "views": 900}]}
+        if endpoint == "/free/x/replies":
+            return {"replies": [{"text": "sell now", "likes": 1}]}
+        raise RuntimeError("tiktok down")
+
+    monkeypatch.setattr(monid_social, "_run_endpoint", fake_run)
+    out = monid_social.get_social_buzz_monid("NVDA", "2026-12-08")
+    assert "r/NvidiaStock" in out and "1,500 views" in out and "@kobe" in out
+    # comments are ranked by likes and attached to the top post
+    assert out.index("Buying the dip") < out.index("Bottom is $50")
+    assert "sell now" in out  # X replies are surfaced
+    assert "No comments available" in out  # YouTube 404 handled
+    assert "tiktok search (RuntimeError)" in out
+    assert not cached  # partial results must not be cached
+    # comments are only pulled for platforms whose search returned something
+    assert not any(ep == "/free/tiktok/comments" for ep, _ in calls)
+    assert ("/free/reddit/comments", {"post": "https://www.reddit.com/r/NvidiaStock/comments/abc/x/",
+                                      "limit": 20}) in calls
+
+
+@pytest.mark.unit
+def test_social_buzz_pick_post_skips_threads_without_comments():
+    from tradingagents.dataflows import monid_social
+
+    posts = [
+        {"id": "a", "url": "u1", "likes": 999, "comments": 0},   # most likes but empty thread
+        {"id": "b", "url": "u2", "likes": 5, "comments": 3},
+    ]
+    assert monid_social._pick_post("reddit", posts)["id"] == "b"
+    assert monid_social._pick_post("reddit", []) is None
+
+
+@pytest.mark.unit
 def test_options_analytics_skips_in_strict_mode(monkeypatch):
     from tradingagents.dataflows import options_analytics
 
@@ -276,6 +359,7 @@ def test_new_methods_routable():
 
     for method in (
         "get_social_sentiment",
+        "get_social_buzz",
         "get_ownership_short_interest",
         "get_earnings_calendar",
         "get_options_analytics",

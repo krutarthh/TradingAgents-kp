@@ -53,6 +53,7 @@ def main() -> None:
         ("get_macro_regime", lambda: interface.route_to_vendor("get_macro_regime", DATE)),
         ("get_news", lambda: interface.route_to_vendor("get_news", TICKER, START, DATE)),
         ("get_social_sentiment", lambda: interface.route_to_vendor("get_social_sentiment", TICKER, DATE)),
+        ("get_social_buzz", lambda: interface.route_to_vendor("get_social_buzz", TICKER, DATE)),
         ("get_fear_greed_index", lambda: interface.route_to_vendor("get_fear_greed_index", DATE)),
         ("get_ownership_short_interest", lambda: interface.route_to_vendor("get_ownership_short_interest", TICKER, DATE)),
         ("get_earnings_calendar", lambda: interface.route_to_vendor("get_earnings_calendar", TICKER, DATE)),

@@ -39,6 +39,7 @@ from tradingagents.agents.utils.agent_utils import (
     get_fear_greed_index,
     get_global_news,
     get_social_sentiment,
+    get_social_buzz,
     get_analyst_estimates,
     get_peer_comparables,
     get_macro_regime,
@@ -200,8 +201,9 @@ class TradingAgentsGraph:
             ),
             "social": ToolNode(
                 [
-                    # Real crowd-sentiment plus the news proxy.
+                    # Real crowd-sentiment, Reddit/YouTube/TikTok buzz, plus the news proxy.
                     get_social_sentiment,
+                    get_social_buzz,
                     get_news,
                 ]
             ),

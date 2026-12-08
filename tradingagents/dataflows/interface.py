@@ -23,6 +23,7 @@ from .config import DataVendorSkipped, get_config
 from .yfinance_news import get_news_yfinance, get_global_news_yfinance
 from .cnn_sentiment import get_fear_greed_index_cnn
 from .stocktwits_sentiment import get_social_sentiment_stocktwits
+from .monid_social import get_social_buzz_monid
 from .ownership import get_ownership_short_interest_yfinance
 from .options_analytics import get_options_analytics_yfinance
 from .earnings_calendar import get_earnings_calendar_yfinance
@@ -92,6 +93,7 @@ TOOLS_CATEGORIES = {
         "description": "Social-media crowd sentiment",
         "tools": [
             "get_social_sentiment",
+            "get_social_buzz",
         ]
     },
     "ownership_data": {
@@ -193,6 +195,9 @@ VENDOR_METHODS = {
     # social_data
     "get_social_sentiment": {
         "stocktwits": get_social_sentiment_stocktwits,
+    },
+    "get_social_buzz": {
+        "monid": get_social_buzz_monid,
     },
     # ownership_data
     "get_ownership_short_interest": {

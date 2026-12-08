@@ -1,5 +1,8 @@
 # TradingAgents/graph/conditional_logic.py
 
+import json
+from collections import Counter
+
 from tradingagents.agents.utils.agent_states import AgentState
 
 # Words that signal a debater is conceding / converging, which lets adaptive
@@ -14,6 +17,28 @@ _CONVERGENCE_MARKERS = (
     "common ground",
     "no further disagreement",
 )
+
+# An analyst that issues the same tool call (same name + arguments) this many
+# times is stuck in a loop (typical of small local models re-requesting data
+# they already have). Stop routing back to the tools node instead of spinning
+# until the recursion limit.
+MAX_IDENTICAL_TOOL_CALLS = 3
+
+
+def _is_repeating_tool_call(messages) -> bool:
+    """True if the newest tool call was already made MAX_IDENTICAL_TOOL_CALLS times before."""
+    def key(call):
+        return (call.get("name"), json.dumps(call.get("args", {}), sort_keys=True, default=str))
+
+    latest = {key(c) for c in getattr(messages[-1], "tool_calls", None) or []}
+    if not latest:
+        return False
+    seen = Counter(
+        key(c)
+        for m in messages[:-1]
+        for c in (getattr(m, "tool_calls", None) or [])
+    )
+    return any(seen[k] >= MAX_IDENTICAL_TOOL_CALLS for k in latest)
 
 
 class ConditionalLogic:
@@ -59,7 +84,7 @@ class ConditionalLogic:
         """Determine if market analysis should continue."""
         messages = state["messages"]
         last_message = messages[-1]
-        if last_message.tool_calls:
+        if last_message.tool_calls and not _is_repeating_tool_call(messages):
             return "tools_market"
         return "Msg Clear Market"
 
@@ -67,7 +92,7 @@ class ConditionalLogic:
         """Determine if social media analysis should continue."""
         messages = state["messages"]
         last_message = messages[-1]
-        if last_message.tool_calls:
+        if last_message.tool_calls and not _is_repeating_tool_call(messages):
             return "tools_social"
         return "Msg Clear Social"
 
@@ -75,7 +100,7 @@ class ConditionalLogic:
         """Determine if news analysis should continue."""
         messages = state["messages"]
         last_message = messages[-1]
-        if last_message.tool_calls:
+        if last_message.tool_calls and not _is_repeating_tool_call(messages):
             return "tools_news"
         return "Msg Clear News"
 
@@ -83,7 +108,7 @@ class ConditionalLogic:
         """Determine if fundamentals analysis should continue."""
         messages = state["messages"]
         last_message = messages[-1]
-        if last_message.tool_calls:
+        if last_message.tool_calls and not _is_repeating_tool_call(messages):
             return "tools_fundamentals"
         return "Msg Clear Fundamentals"
 
@@ -91,7 +116,7 @@ class ConditionalLogic:
         """Determine if forward analysis should continue."""
         messages = state["messages"]
         last_message = messages[-1]
-        if last_message.tool_calls:
+        if last_message.tool_calls and not _is_repeating_tool_call(messages):
             return "tools_forward"
         return "Msg Clear Forward"
 

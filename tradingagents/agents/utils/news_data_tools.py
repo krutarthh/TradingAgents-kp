@@ -76,3 +76,18 @@ def get_social_sentiment(
     Returns a skip notice in strict historical eval mode (live-only stream).
     """
     return route_to_vendor("get_social_sentiment", ticker, curr_date)
+
+
+@tool
+def get_social_buzz(
+    ticker: Annotated[str, "Ticker symbol"],
+    curr_date: Annotated[str, "Current date in yyyy-mm-dd format"],
+) -> str:
+    """
+    Retrieve Reddit, YouTube and TikTok attention for a ticker (top posts, views,
+    score/comments) via Monid's free social API. Measures narrative and attention,
+    not explicit bullish/bearish tags. Returns a skip notice in strict historical
+    eval mode (live-only) or when MONID_API_KEY is not set.
+    """
+    return route_to_vendor("get_social_buzz", ticker, curr_date)
+

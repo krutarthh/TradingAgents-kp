@@ -73,6 +73,8 @@ DEFAULT_CONFIG = {
         # Point-in-time consensus via FMP when keyed, else live Yahoo snapshot.
         "get_analyst_estimates": "financial_modeling_prep,yfinance",
         "get_fear_greed_index": "yfinance",
+        # Reddit/YouTube/TikTok attention digest (free Monid tier; needs MONID_API_KEY).
+        "get_social_buzz": "monid",
         "get_news": "yfinance,finnhub,alpha_vantage",
         "get_earnings_calendar": "yfinance,finnhub",
     },
